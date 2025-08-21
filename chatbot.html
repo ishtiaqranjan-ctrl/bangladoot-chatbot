@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>High Commission Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f4f6; /* Light gray background */
+        }
+        .chat-container {
+            max-width: 600px;
+            height: 80vh;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #ffffff; /* White container background */
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .chat-window {
+            flex-grow: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #d1d5db #ffffff;
+        }
+        .chat-window::-webkit-scrollbar {
+            width: 8px;
+        }
+        .chat-window::-webkit-scrollbar-track {
+            background: #ffffff;
+        }
+        .chat-window::-webkit-scrollbar-thumb {
+            background-color: #d1d5db;
+            border-radius: 4px;
+        }
+        .user-message {
+            background-color: #e5e7eb; /* Lighter gray for user message */
+            color: #1f2937;
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            max-width: 80%;
+            align-self: flex-end;
+        }
+        .bot-message {
+            background-color: #d1e1f8; /* Light blue for bot message */
+            color: #1f2937;
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            max-width: 80%;
+            align-self: flex-start;
+        }
+        .input-area {
+            display: flex;
+            padding: 1rem;
+            background-color: #f9fafb; /* Lighter input area background */
+            border-top: 1px solid #e5e7eb;
+        }
+        .input-area input {
+            flex-grow: 1;
+            border-radius: 20px;
+            padding: 0.5rem 1rem;
+            background-color: #ffffff;
+            color: #1f2937;
+            border: 1px solid #d1d5db;
+        }
+        .input-area button {
+            margin-left: 0.5rem;
+            border-radius: 20px;
+            padding: 0.5rem 1.5rem;
+            background-color: #1d4ed8;
+            color: #fff;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+        .input-area button:hover {
+            background-color: #1e40af;
+        }
+        .bot-link {
+            color: #2563eb;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body class="p-4 flex items-center justify-center min-h-screen">
+    <div class="chat-container">
+        <!-- Chatbot Header -->
+        <div class="p-4 bg-gray-100 text-gray-800 text-center text-xl font-semibold rounded-t-2xl border-b border-gray-200">
+            Bangladoot Chatbot
+        </div>
+        
+        <!-- Chat Messages Display Area -->
+        <div id="chat-window" class="chat-window flex flex-col space-y-2">
+            <!-- Messages will be appended here -->
+        </div>
+
+        <!-- User Input Area -->
+        <div class="input-area">
+            <input type="text" id="user-input" placeholder="Type your query here..." class="focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button id="send-btn">Send</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const chatWindow = document.getElementById('chat-window');
+            const userInput = document.getElementById('user-input');
+            const sendBtn = document.getElementById('send-btn');
+
+            // Hardcoded knowledge base for the chatbot with links
+            const knowledgeBase = {
+                'e-passport': {
+                    text: "An E-Passport is a biometric passport with an electronic chip. You can apply online, visit for biometrics, and collect the passport when it is ready. For more details, please visit the official website section on E-Passport.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/E-Passport",
+                    keywords: ['e-passport', 'epassport', 'passport']
+                },
+                'e-passport-documents': {
+                    text: "The required documents for an E-Passport depend on your citizenship. Generally, you need your printed forms, Bangladeshi NID or Birth certificate, existing passport, UK address proof, and other relevant documents. For a full list, please see the website's E-Passport section.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/E-Passport",
+                    keywords: ['e-passport documents', 'documents for e-passport', 'documents for passport']
+                },
+                'e-passport-cost': {
+                    text: "The fee for an E-Passport depends on the number of pages and validity period. You can find the latest fees and payment methods on the official website.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/E-Passport",
+                    keywords: ['e-passport cost', 'epassport fee', 'passport fee', 'cost']
+                },
+                'e-passport-lost': {
+                    text: "If you lose or damage your E-Passport, you must report it to the police and the Assistant High Commission as soon as possible. You'll need to apply for a new one and submit the police report along with other documents. For full instructions, check the website.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/E-Passport",
+                    keywords: ['lost e-passport', 'damaged passport', 'stolen passport']
+                },
+                'visa': {
+                    text: "A visa is a permission for foreign nationals to enter Bangladesh. If you are a British national of Bangladeshi origin, you may be eligible for a 'No Visa Required' (NVR) stamp instead. This allows for multiple entries. For more information, please visit the <a href='https://birmingham.mofa.gov.bd/en/site/page/visa' target='_blank' class='bot-link'>Visa page</a> and the <a href='https://birmingham.mofa.gov.bd/en/site/page/nvr' target='_blank' class='bot-link'>NVR page</a>.",
+                    isHtml: true,
+                    keywords: ['visa']
+                },
+                'nvr': {
+                    text: "No Visa Required (NVR) is a stamp for British nationals of Bangladeshi origin, their children, and spouse, allowing multiple entries into Bangladesh. For eligibility criteria and application details, please see the website.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/nvr",
+                    keywords: ['nvr']
+                },
+                'nid': {
+                    text: "We can assist with new NID (National ID) card applications. For detailed information and the application process, please visit the dedicated NID section on our website.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/NID",
+                    keywords: ['nid', 'national id']
+                },
+                'birth-registration': {
+                    text: "Birth Registration is the legal process of recording a person’s birth and is necessary for obtaining a Birth Certificate. For a list of required documents and the application process, please visit the website.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/birth-registration",
+                    keywords: ['birth registration', 'birth certificate']
+                },
+                'power-of-attorney': {
+                    text: "A Power of Attorney is a legal document that allows one person to act on behalf of another. For requirements, fees, and the attestation process, please visit the website's section on Power of Attorney.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/Power-of-Attorney",
+                    keywords: ['power of attorney', 'poa']
+                },
+                'travel-permit': {
+                    text: "A Travel Permit is a document for Bangladeshi citizens without a valid passport who need to return to Bangladesh. It is valid for one-way travel and for 3 months. You can find the application requirements on the website.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/travel-permit",
+                    keywords: ['travel permit']
+                },
+                'attestation': {
+                    text: "Attestation is the process of verifying a document's authenticity. You can find information on required documents, fees, and the process on the website.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/attestation",
+                    keywords: ['attestation']
+                },
+                'sponsorship': {
+                    text: "Bangladeshi citizens or British nationals of Bangladeshi origin can apply for sponsorship for relatives or friends visiting Bangladesh. For requirements and fees, please visit the website.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/sponsorship",
+                    keywords: ['sponsorship']
+                },
+                'dual-citizenship': {
+                    text: "A dual nationality certificate proves that a person has acquired the citizenship of another country while retaining their Bangladeshi citizenship. For application requirements and benefits, please visit the website.",
+                    link: "https://birmingham.mofa.gov.bd/en/site/page/Dual-Citizenship-Certificate",
+                    keywords: ['dual citizenship', 'dual nationality', 'dual nationality certificate', 'citizenship']
+                },
+                'contact': {
+                    text: "You can contact the Assistant High Commission by phone, fax, email or post. The contact details are as follows:<br>Phone: +44-121-6223650<br>Fax: +44-121-6223611<br>Emergency 24/7 Contact (Text Only): 07707731506<br>Email: mission.birmingham@mofa.gov.bd (general)<br>consular.birmingham@mofa.gov.bd (consular)<br>Post: The Southside Building (4th Floor), 31 Hurst Street, Birmingham B5 4BD, UK",
+                    isHtml: true,
+                    keywords: ['contact', 'email', 'phone', 'fax', 'address', 'general inquiry']
+                },
+                'location': {
+                    text: "Our office is located at The Southside Building (4th Floor), 31 Hurst Street, Birmingham B5 4BD, UK.",
+                    link: null,
+                    keywords: ['location', 'address', 'where are you']
+                },
+                'hours': {
+                    text: "The working hours are Monday to Friday, from 10:00 am to 5:00 pm. The mission is closed on weekends.",
+                    link: null,
+                    keywords: ['hours', 'working hours', 'closed']
+                },
+                'help': {
+                    text: "I can answer questions about E-Passport, Visa, NVR, Birth Registration, Power of Attorney, Travel Permit, Attestation, Sponsorship, Dual Citizenship, and NID. You can also ask about our 'contact', 'location', and 'hours'.",
+                    link: null,
+                    keywords: ['help']
+                },
+                'greetings': {
+                    text: "Hello! I am the official chatbot for the Bangladesh Assistant High Commission in Birmingham. How can I help you today?",
+                    link: null,
+                    keywords: ['hello', 'hi', 'greetings']
+                },
+                'how are you': {
+                    text: "I am a bot, designed to assist you with services and queries about the Bangladesh Assistant High Commission. How can I help you?",
+                    link: null,
+                    keywords: ['how are you']
+                },
+                'thank you': {
+                    text: "You're welcome! Is there anything else I can help you with?",
+                    link: null,
+                    keywords: ['thank you', 'thanks']
+                },
+                'bye': {
+                    text: "Goodbye! Have a great day. Feel free to return if you have more questions.",
+                    link: null,
+                    keywords: ['bye', 'goodbye']
+                },
+                'passport': {
+                     text: "We offer services for new and renewal of e-passports. You need to apply online and book an appointment for biometrics submission. For more details, please visit the official website section on E-Passport.",
+                     link: "https://birmingham.mofa.gov.bd/en/site/page/E-Passport",
+                     keywords: ['passport']
+                }
+            };
+
+            // Function to add a message to the chat window
+            function addMessage(text, sender, link = null) {
+                const messageElement = document.createElement('div');
+                messageElement.classList.add(sender === 'user' ? 'user-message' : 'bot-message');
+                
+                if (link && !text.includes('<a href=')) {
+                    const textNode = document.createTextNode(text + " ");
+                    const linkElement = document.createElement('a');
+                    linkElement.href = link;
+                    linkElement.textContent = "Click here for more information.";
+                    linkElement.target = "_blank";
+                    linkElement.classList.add('bot-link');
+                    
+                    messageElement.appendChild(textNode);
+                    messageElement.appendChild(linkElement);
+                } else {
+                    messageElement.innerHTML = text;
+                }
+
+                chatWindow.appendChild(messageElement);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+
+            // Function to get a response from the knowledge base
+            function getBotResponse(query) {
+                const normalizedQuery = query.toLowerCase().trim();
+                
+                for (const key in knowledgeBase) {
+                    if (knowledgeBase[key].keywords.some(keyword => normalizedQuery.includes(keyword))) {
+                        return knowledgeBase[key];
+                    }
+                }
+
+                return { text: "I'm sorry, I couldn't understand that. Please try rephrasing your question or ask about a specific service. You can also type 'help' for a list of topics.", link: null };
+            }
+
+            // Send message function
+            function sendMessage() {
+                const userQuery = userInput.value.trim();
+                if (userQuery === "") {
+                    return;
+                }
+
+                addMessage(userQuery, 'user');
+
+                setTimeout(() => {
+                    const responseData = getBotResponse(userQuery);
+                    addMessage(responseData.text, 'bot', responseData.link);
+                }, 500); 
+
+                userInput.value = "";
+            }
+
+            sendBtn.addEventListener('click', sendMessage);
+            userInput.addEventListener('keypress', (event) => {
+                if (event.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+
+            addMessage("Hello! I am the official chatbot for the Bangladesh Assistant High Commission in Birmingham. How can I help you today?", 'bot');
+        });
+    </script>
+</body>
+</html>
